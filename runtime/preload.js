@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('petHost', {
   bootstrap: () => ipcRenderer.invoke('pet:bootstrap'),
   setBounds: (bounds) => ipcRenderer.send('pet:set-bounds', bounds),
   setIgnoreMouse: (ignore) => ipcRenderer.send('pet:set-ignore-mouse', !!ignore),
+  setInputState: (state) => ipcRenderer.send('pet:input-state', state),
   showMenu: (cfg) => ipcRenderer.send('pet:show-menu', cfg),
   notify: (title, body) => ipcRenderer.send('pet:notify', { title, body }),
   toggleFish: (want) => ipcRenderer.send('pet:toggle-fish', want),

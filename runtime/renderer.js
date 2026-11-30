@@ -332,11 +332,20 @@
     return b.y + b.height - winH;
   }
 
+  function getEdgeMargins() {
+    const baseSz = Math.max(96, Math.min(340, Number(config.size) || 196));
+    const sz = role === 'fish' ? Math.round(baseSz * 0.92) : baseSz;
+    const sidePad = Math.round((winW - sz * 0.58) * 0.5); // allows pet body to flush-dock right against left/right screen edges
+    const topPad = Math.round(winH - sz * 0.92);          // allows pet head to reach top screen edge
+    return { sidePad, topPad };
+  }
+
   function clampPosition() {
     const b = getActiveBounds();
-    const minX = b.x - 40;
-    const maxX = b.x + b.width - winW + 40;
-    const minY = b.y - 80;
+    const { sidePad, topPad } = getEdgeMargins();
+    const minX = b.x - sidePad;
+    const maxX = b.x + b.width - winW + sidePad;
+    const minY = b.y - topPad;
     const maxY = getFloorYForCenter(x + winW * 0.5);
     if (x < minX) x = minX;
     if (x > maxX) x = maxX;
@@ -634,7 +643,8 @@
 
   function resetToBottomRight() {
     const pri = (desktopGeo && desktopGeo.primary) || workArea;
-    x = role === 'fish' ? pri.x + 120 : pri.x + pri.width - winW - 24;
+    const { sidePad } = getEdgeMargins();
+    x = role === 'fish' ? pri.x + 120 : pri.x + pri.width - winW + sidePad - 12;
     y = pri.y + pri.height - winH;
     vx = 0;
     vy = 0;
@@ -644,6 +654,21 @@
     squashY = 0.85;
     pushBounds(true);
     scheduleSavePos();
+  }
+
+  function syncInteractiveRegions() {
+    const regions = [];
+    if (quickBox && quickBox.classList.contains('open')) {
+      const r = quickBox.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) regions.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+    }
+    if (todoStrip && todoStrip.classList.contains('has-items')) {
+      const r = todoStrip.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) regions.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+    }
+    if (window.petHost && window.petHost.setInputState) {
+      window.petHost.setInputState({ dragging: isDragging, regions });
+    }
   }
 
   // Dragging using screenX/screenY (smooth and jitter-free when moving Electron window!)
@@ -660,6 +685,7 @@
     vy = 0;
     velSamples = [];
     petRoot.classList.add('dragging');
+    syncInteractiveRegions();
   });
 
   window.addEventListener('mousemove', (e) => {
@@ -692,6 +718,7 @@
     isDragging = false;
     petRoot.classList.remove('dragging');
     tiltDeg = 0;
+    syncInteractiveRegions();
 
     if (!pointerMoved) {
       handlePoke();
@@ -746,12 +773,16 @@
   function openQuickBox(mode) {
     if (mode) setQuickMode(mode);
     quickBox.classList.add('open');
-    setTimeout(() => qbInput.focus(), 30);
+    requestAnimationFrame(() => {
+      syncInteractiveRegions();
+      qbInput.focus();
+    });
   }
 
   function closeQuickBox() {
     quickBox.classList.remove('open');
     qbInput.blur();
+    requestAnimationFrame(syncInteractiveRegions);
   }
 
   function setQuickMode(mode) {
@@ -840,6 +871,7 @@
       };
       todoStrip.appendChild(chip);
     }
+    requestAnimationFrame(syncInteractiveRegions);
   }
 
   function checkDueTodos() {
@@ -985,8 +1017,10 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
     const activeBounds = getActiveBounds();
-    const minX = activeBounds.x - 40;
-    const maxX = activeBounds.x + activeBounds.width - winW + 40;
+    const { sidePad, topPad } = getEdgeMargins();
+    const minX = activeBounds.x - sidePad;
+    const maxX = activeBounds.x + activeBounds.width - winW + sidePad;
+    const minY = activeBounds.y - topPad;
     const floorY = getFloorYForCenter(x + winW * 0.5);
     const nowMs = Date.now();
 
@@ -1011,8 +1045,8 @@
           squashY = 1.16;
         }
 
-        if (y <= workArea.y - 80) {
-          y = workArea.y - 80;
+        if (y <= minY) {
+          y = minY;
           vy = Math.abs(vy) * 0.35;
         }
 

@@ -17,6 +17,10 @@ const RUN_REG_NAME = 'AntigravityPet';
 
 /** @type {Map<string, BrowserWindow>} */
 const windows = new Map();
+/** @type {Map<string, boolean>} */
+const windowIgnoreState = new Map();
+/** @type {Map<string, {dragging:boolean, regions:Array<{x:number,y:number,w:number,h:number}>}>} */
+const inputStateMap = new Map();
 let tray = null;
 let isQuitting = false;
 let alwaysOnTop = true;
@@ -209,6 +213,10 @@ function createPetWindow(role = 'main') {
   });
 
   w.setAlwaysOnTop(true, 'screen-saver');
+  w.setIgnoreMouseEvents(true, { forward: true });
+  windowIgnoreState.set(role, true);
+  inputStateMap.set(role, { dragging: false, regions: [] });
+
   w.once('ready-to-show', () => {
     w.showInactive();
     w.setAlwaysOnTop(true, 'screen-saver');
@@ -220,11 +228,69 @@ function createPetWindow(role = 'main') {
 
   w.on('closed', () => {
     windows.delete(role);
+    windowIgnoreState.delete(role);
+    inputStateMap.delete(role);
     refreshTrayMenu();
   });
 
   refreshTrayMenu();
   return w;
+}
+
+function updateClickThroughForAll() {
+  let cursor;
+  try {
+    cursor = screen.getCursorScreenPoint();
+  } catch {
+    return;
+  }
+  const cfg = readConfig();
+  const petSz = Math.max(96, Math.min(340, Number(cfg.size) || 196));
+
+  for (const [role, w] of windows.entries()) {
+    if (!w || w.isDestroyed() || !w.isVisible()) continue;
+    const ist = inputStateMap.get(role) || { dragging: false, regions: [] };
+    if (ist.dragging) {
+      if (windowIgnoreState.get(role) !== false) {
+        w.setIgnoreMouseEvents(false);
+        windowIgnoreState.set(role, false);
+      }
+      continue;
+    }
+
+    const b = w.getBounds();
+    const rx = cursor.x - b.x;
+    const ry = cursor.y - b.y;
+    let hit = false;
+
+    if (rx >= 0 && rx <= b.width && ry >= 0 && ry <= b.height) {
+      // Tight hitbox around actual chibi character body (centered horizontally, anchored at bottom)
+      const bodyW = petSz * 0.62;
+      const bodyH = petSz * 0.88;
+      const bodyLeft = (b.width - bodyW) * 0.5;
+      const bodyTop = b.height - 10 - bodyH;
+      if (rx >= bodyLeft && rx <= bodyLeft + bodyW && ry >= bodyTop && ry <= bodyTop + bodyH) {
+        hit = true;
+      }
+
+      // Also capture clicks on active interactive UI (quick input box / todo chips)
+      if (!hit && Array.isArray(ist.regions)) {
+        for (const r of ist.regions) {
+          if (rx >= r.x && rx <= r.x + r.w && ry >= r.y && ry <= r.y + r.h) {
+            hit = true;
+            break;
+          }
+        }
+      }
+    }
+
+    const wantIgnore = !hit;
+    if (windowIgnoreState.get(role) !== wantIgnore) {
+      if (wantIgnore) w.setIgnoreMouseEvents(true, { forward: true });
+      else w.setIgnoreMouseEvents(false);
+      windowIgnoreState.set(role, wantIgnore);
+    }
+  }
 }
 
 function broadcastToAllWindows(channel, payload) {
@@ -489,10 +555,22 @@ ipcMain.on('pet:set-bounds', (evt, b) => {
 });
 
 ipcMain.on('pet:set-ignore-mouse', (evt, ignore) => {
-  const w = windows.get(roleFromEvent(evt));
+  const role = roleFromEvent(evt);
+  const w = windows.get(role);
   if (!w || w.isDestroyed()) return;
-  if (ignore) w.setIgnoreMouseEvents(true, { forward: true });
+  const want = !!ignore;
+  if (want) w.setIgnoreMouseEvents(true, { forward: true });
   else w.setIgnoreMouseEvents(false);
+  windowIgnoreState.set(role, want);
+});
+
+ipcMain.on('pet:input-state', (evt, payload) => {
+  const role = roleFromEvent(evt);
+  const cur = inputStateMap.get(role) || { dragging: false, regions: [] };
+  if (typeof payload?.dragging === 'boolean') cur.dragging = payload.dragging;
+  if (Array.isArray(payload?.regions)) cur.regions = payload.regions;
+  inputStateMap.set(role, cur);
+  updateClickThroughForAll();
 });
 
 ipcMain.on('pet:show-menu', (evt, cfgSnapshot) => {
@@ -557,6 +635,10 @@ if (!gotLock) {
     screen.on('display-metrics-changed', syncDisplays);
     screen.on('display-added', syncDisplays);
     screen.on('display-removed', syncDisplays);
+
+    setInterval(() => {
+      updateClickThroughForAll();
+    }, 55);
 
     setInterval(() => {
       if (!alwaysOnTop) return;
