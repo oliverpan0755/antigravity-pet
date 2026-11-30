@@ -11,6 +11,43 @@
 
 ---
 
+## 📸 实机效果与动图预览
+
+### 透明视频动画预览（VP9-Alpha 24fps）
+
+<p align="center">
+  <img src="./docs/preview/idle.gif" width="210" alt="无缝待机呼吸摇尾动画" title="无缝待机呼吸摇尾动画" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="./docs/preview/eat_token.gif" width="210" alt="狂炫 Token 零食动画" title="狂炫 Token 零食动画" />
+</p>
+
+### 桌面实机截图
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/screenshots/01-bubble-idle.png" alt="通透薰衣草紫水晶气泡与待机" /><br />
+      <sub><b>通透紫水晶碎碎念气泡</b>：分时段陪伴台词与高分屏锐利立绘</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/screenshots/04-wu-palm.jpg" alt="五连戳终极奥义：老吴撼地掌" /><br />
+      <sub><b>五连戳彩蛋「老吴撼地掌」</b>：连戳 3 下哈气，连戳 5 下震屏冲击波！</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/screenshots/02-quick-todo.jpg" alt="快捷待办与派活小窗" /><br />
+      <sub><b>按 T 键唤出紫水晶小窗</b>：支持倒计时待办提醒与快捷派活给 Antigravity</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/screenshots/03-context-menu.png" alt="原生右键玩法菜单" /><br />
+      <sub><b>完整原生右键菜单</b>：点播动作、查额度、多屏串门、免打扰与开机自启</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## ✨ 核心亮点
 
 - **🌌 反重力星辰浮空滑行**：60fps 独立 Canvas 特效层，脚底亮起三层紫金反重力轨道光环 + 绕行双星卫星 + 上升光丝，身后拖出双螺旋星河彩带与发光四角星粒子，完全不干扰立绘本体清晰度。
