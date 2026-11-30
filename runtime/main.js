@@ -11,7 +11,7 @@ const ASSETS_DIR = path.join(PROJECT_ROOT, 'assets');
 const CONFIG_PATH = path.join(ASSETS_DIR, 'config.json');
 const RUNTIME_BRIDGE_PATH = path.join(PROJECT_ROOT, 'runtime_bridge.json');
 const DEBUG_LOG_PATH = path.join(PROJECT_ROOT, 'pet_debug.log');
-const START_BAT_PATH = path.join(PROJECT_ROOT, '启动Gemini猫娘桌宠.bat');
+const START_VBS_PATH = path.join(PROJECT_ROOT, 'scripts', 'launch_silent.vbs');
 const RUN_REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const RUN_REG_NAME = 'AntigravityPet';
 
@@ -92,7 +92,7 @@ function setAutoStartEnabled(enabled) {
   if (process.platform !== 'win32') return false;
   try {
     if (enabled) {
-      const cmd = `cmd.exe /c "${START_BAT_PATH}"`;
+      const cmd = `wscript.exe "${START_VBS_PATH}"`;
       execFileSync('reg', ['add', RUN_REG_KEY, '/v', RUN_REG_NAME, '/t', 'REG_SZ', '/d', cmd, '/f'], {
         stdio: 'ignore',
         windowsHide: true,
