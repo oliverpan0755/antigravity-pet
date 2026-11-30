@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 猫娘桌宠控制台</title>
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #0f111a);
+      --card: var(--color-background-secondary, #171a28);
+      --border: var(--color-border-primary, rgba(147, 130, 255, 0.24));
+      --text: var(--color-text-primary, #eef1ff);
+      --muted: var(--color-text-secondary, #98a2c8);
+      --accent: #8b7bff;
+      --pink: #f472b6;
+      --gold: #fbbf24;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 30%, rgba(139,123,255,0.35), rgba(244,114,182,0.18));
+      border: 1px solid var(--border);
+      object-fit: contain;
+      padding: 2px;
+    }
+    .title h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .title p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139,123,255,0.14);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(139, 123, 255, 0.16);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: rgba(139, 123, 255, 0.32); transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, #7c6cff, #d966c8);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    button.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.4); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      outline: none;
+    }
+    .setting {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0;
+    }
+    input[type="range"] { width: 140px; accent-color: var(--accent); }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img class="avatar" src="/assets/sprites/idle.png" alt="Gemini Neko" onerror="this.style.opacity=0.2" />
+    <div class="title">
+      <h1>Gemini 猫娘桌宠</h1>
+      <p>Antigravity 透明置顶伴生宠物 · 支持物理甩抛与 WebM 透明动画</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>运行状态</h2>
+    <div class="row" style="margin-bottom: 10px;">
+      <span class="pill"><span id="petDot" class="dot"></span><span id="petStatus">检测中…</span></span>
+      <span class="pill"><span id="agDot" class="dot"></span><span id="agStatus">Antigravity 联动: 待机</span></span>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnLaunch">🚀 启动透明置顶桌宠</button>
+      <button class="danger" id="btnStop">⏹ 关闭桌宠</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>动作点播</h2>
+    <div class="grid">
+      <button data-action="idle">✨ 待机</button>
+      <button data-action="walk">🐾 漫步</button>
+      <button data-action="think">🔮 思考</button>
+      <button data-action="wait">⁉️ 举牌</button>
+      <button data-action="happy">🎉 庆祝</button>
+      <button data-action="angry">💢 哈气</button>
+      <button data-action="wu_palm">💥 撼地掌</button>
+      <button data-action="bonk">🔨 BONK</button>
+      <button data-action="eat_token">🍪 吃Token</button>
+      <button data-action="toast">🍞 吐司鞋</button>
+      <button data-action="sign_qu">🪧 举区牌</button>
+      <button data-action="sleep">🌙 睡觉</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>让猫娘冒泡说话</h2>
+    <div class="row">
+      <input type="text" id="sayInput" placeholder="输入想让桌宠说的话…" />
+      <button class="primary" id="btnSay">发送气泡</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>外观、气泡与音效（实时热更新，无需重开）</h2>
+    <div class="setting">
+      <span>桌宠尺寸 (<b id="sizeVal">196</b>px)</span>
+      <input type="range" id="sizeRange" min="110" max="320" step="8" value="196" />
+    </div>
+    <div class="setting">
+      <span>立绘透明度 (<b id="opacityVal">100</b>%)</span>
+      <input type="range" id="opacityRange" min="40" max="100" step="5" value="100" />
+    </div>
+    <div class="setting">
+      <span>气泡透明度 (<b id="bubbleAlphaVal">74</b>%)</span>
+      <input type="range" id="bubbleAlphaRange" min="40" max="95" step="3" value="74" />
+    </div>
+    <div class="setting">
+      <span>气泡字号 (<b id="bubbleFontVal">12.5</b>px)</span>
+      <input type="range" id="bubbleFontRange" min="11" max="16" step="0.5" value="12.5" />
+    </div>
+    <div class="setting">
+      <span>WAV 音效音量 (<b id="volVal">30</b>%)</span>
+      <input type="range" id="volRange" min="0" max="100" step="5" value="30" />
+    </div>
+    <div class="setting">
+      <span>自主漫游</span>
+      <input type="checkbox" id="roamChk" checked />
+    </div>
+    <div class="setting">
+      <span>多屏自由串门</span>
+      <input type="checkbox" id="multiChk" checked />
+    </div>
+    <div class="setting">
+      <span>拖拽甩抛与重力反弹</span>
+      <input type="checkbox" id="physicsChk" checked />
+    </div>
+    <div class="setting">
+      <span>点击与互动音效</span>
+      <input type="checkbox" id="soundChk" checked />
+    </div>
+    <div class="meta" id="assetsMeta">已加载素材：检查中…</div>
+  </div>
+
+  <script>
+    const stateMap = { idle: '待机中', think: 'AI 思考中', wait: '等待主人确认', happy: '刚完成任务' };
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const r = await fetch(path, opts);
+      return r.json();
+    }
+
+    function applyState(s) {
+      document.getElementById('petDot').className = 'dot ' + (s.petRunning || s.connectedClients > 0 ? 'on' : '');
+      document.getElementById('petStatus').textContent = s.petRunning || s.connectedClients > 0 ? '桌宠运行中' : '桌宠未启动';
+      document.getElementById('agDot').className = 'dot ' + (s.antigravityConnected ? 'on' : '');
+      document.getElementById('agStatus').textContent = 'Antigravity: ' + (stateMap[s.workState] || s.workState);
+    }
+
+    function applyConfig(c) {
+      if (!c) return;
+      document.getElementById('sizeRange').value = c.size || 196;
+      document.getElementById('sizeVal').textContent = c.size || 196;
+      const op = Math.round((c.opacity ?? 1) * 100);
+      document.getElementById('opacityRange').value = op;
+      document.getElementById('opacityVal').textContent = op;
+      const ba = Math.round((c.bubbleOpacity ?? 0.74) * 100);
+      document.getElementById('bubbleAlphaRange').value = ba;
+      document.getElementById('bubbleAlphaVal').textContent = ba;
+      const bf = Number(c.bubbleFontSize ?? 12.5);
+      document.getElementById('bubbleFontRange').value = bf;
+      document.getElementById('bubbleFontVal').textContent = bf;
+      const vol = Math.round((c.soundVolume ?? 0.75) * 100);
+      document.getElementById('volRange').value = vol;
+      document.getElementById('volVal').textContent = vol;
+      document.getElementById('roamChk').checked = !!c.roamEnabled;
+      document.getElementById('multiChk').checked = c.multiMonitor !== false;
+      document.getElementById('physicsChk').checked = !!c.physicsEnabled;
+      document.getElementById('soundChk').checked = !!c.soundEnabled;
+    }
+
+    function applyAssets(a) {
+      if (!a) return;
+      document.getElementById('assetsMeta').textContent =
+        `已加载 PNG 帧: ${a.sprites.length} 个 ｜ WebM 透明动画: ${a.webm.length} 个（放入 assets/webm/<动作名>.webm 即自动启用）`;
+    }
+
+    document.getElementById('btnLaunch').onclick = () => api('/api/pet/launch', 'POST');
+    document.getElementById('btnStop').onclick = () => api('/api/pet/stop', 'POST');
+
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.onclick = () => api('/api/action', 'POST', { action: btn.dataset.action, durationMs: 5000 });
+    });
+
+    async function sendSay() {
+      const el = document.getElementById('sayInput');
+      const text = el.value.trim();
+      if (!text) return;
+      await api('/api/say', 'POST', { text });
+      el.value = '';
+    }
+    document.getElementById('btnSay').onclick = sendSay;
+    document.getElementById('sayInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendSay(); });
+
+    function pushConfig() {
+      const size = Number(document.getElementById('sizeRange').value);
+      const opacity = Number(document.getElementById('opacityRange').value) / 100;
+      const bubbleOpacity = Number(document.getElementById('bubbleAlphaRange').value) / 100;
+      const bubbleFontSize = Number(document.getElementById('bubbleFontRange').value);
+      const soundVolume = Number(document.getElementById('volRange').value) / 100;
+      document.getElementById('sizeVal').textContent = size;
+      document.getElementById('opacityVal').textContent = Math.round(opacity * 100);
+      document.getElementById('bubbleAlphaVal').textContent = Math.round(bubbleOpacity * 100);
+      document.getElementById('bubbleFontVal').textContent = bubbleFontSize;
+      document.getElementById('volVal').textContent = Math.round(soundVolume * 100);
+      api('/api/config', 'POST', {
+        size,
+        opacity,
+        bubbleOpacity,
+        bubbleFontSize,
+        soundVolume,
+        roamEnabled: document.getElementById('roamChk').checked,
+        multiMonitor: document.getElementById('multiChk').checked,
+        physicsEnabled: document.getElementById('physicsChk').checked,
+        soundEnabled: document.getElementById('soundChk').checked,
+      });
+    }
+    ['sizeRange', 'opacityRange', 'bubbleAlphaRange', 'bubbleFontRange', 'volRange'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', pushConfig);
+    });
+    ['roamChk', 'multiChk', 'physicsChk', 'soundChk'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', pushConfig);
+    });
+
+    async function boot() {
+      const data = await api('/api/state');
+      applyState(data);
+      applyConfig(data.config);
+      applyAssets(data.assets);
+      const es = new EventSource('/api/events');
+      es.addEventListener('state', (e) => applyState(JSON.parse(e.data)));
+      es.addEventListener('config', (e) => applyConfig(JSON.parse(e.data)));
+    }
+    boot();
+  </script>
+</body>
+</html>

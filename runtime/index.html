@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gemini Neko Pet</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #todo-strip, #quick-box, #bubble, #pet-root {
+      position: relative;
+      z-index: 2;
+    }
+
+    :root {
+      --bubble-alpha: 0.74;
+      --bubble-font-size: 12.5px;
+    }
+
+    #bubble {
+      position: relative;
+      margin-bottom: 10px;
+      min-width: 108px;
+      max-width: calc(100% - 14px);
+      padding: 8px 14px 9px;
+      border-radius: 16px;
+      background:
+        radial-gradient(100% 80% at 18% 0%, rgba(196, 162, 255, 0.28), transparent 62%),
+        radial-gradient(85% 75% at 88% 100%, rgba(236, 164, 220, 0.18), transparent 62%),
+        linear-gradient(150deg, rgba(64, 44, 118, var(--bubble-alpha)), rgba(38, 26, 78, var(--bubble-alpha)) 58%, rgba(60, 38, 102, var(--bubble-alpha)));
+      backdrop-filter: blur(8px);
+      color: #f6f1ff;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+      font-size: var(--bubble-font-size);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      line-height: 1.5;
+      border: 1px solid rgba(202, 178, 255, 0.56);
+      box-shadow:
+        0 6px 20px rgba(34, 18, 76, 0.34),
+        inset 0 1px 0 rgba(244, 232, 255, 0.36);
+      text-shadow: 0 1px 2px rgba(24, 12, 54, 0.55);
+      opacity: 0;
+      transform: translateY(6px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+      word-break: break-word;
+    }
+    /* Delicate translucent star emblem at top */
+    #bubble::before {
+      content: "✦";
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      line-height: 12px;
+      color: #f3e0b5;
+      text-shadow: 0 0 8px rgba(196, 162, 255, 0.9);
+    }
+    /* Subtle starlight dot below bubble (clean on translucent glass without overlap) */
+    #bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(202, 178, 255, 0.72);
+      box-shadow: 0 0 6px rgba(196, 162, 255, 0.65);
+      transform: translateX(-50%);
+    }
+    #bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    #bubble.alert {
+      border-color: rgba(242, 206, 134, 0.80);
+      background:
+        radial-gradient(100% 80% at 50% 0%, rgba(242, 206, 134, 0.24), transparent 62%),
+        linear-gradient(150deg, rgba(72, 46, 118, 0.78), rgba(46, 28, 82, 0.76));
+      box-shadow:
+        0 6px 22px rgba(42, 22, 78, 0.38),
+        0 0 12px rgba(242, 206, 134, 0.22),
+        inset 0 1px 0 rgba(255, 240, 204, 0.36);
+    }
+    #bubble.alert::after {
+      background: rgba(242, 206, 134, 0.85);
+    }
+
+    #pet-root {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      cursor: grab;
+      transform-origin: center bottom;
+    }
+    #pet-root.dragging { cursor: grabbing; }
+
+    #pet-visual {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: center bottom;
+    }
+
+    #pet-img, #pet-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    #pet-video { display: none; }
+
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes walkHop {
+      0%, 100% { transform: translateY(-4px); }
+      50% { transform: translateY(-14px); }
+    }
+    @keyframes thinkFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    @keyframes waitBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      40% { transform: translateY(-8px) scale(1.03); }
+    }
+    @keyframes sleepPulse {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.04) scaleX(0.98); }
+    }
+    @keyframes shakeAngry {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-4px) rotate(-3deg); }
+      75% { transform: translateX(4px) rotate(3deg); }
+    }
+    @keyframes palmImpact {
+      0% { transform: translateY(-10px) scale(1.06); }
+      18% { transform: translateY(5px) scale(1.12, 0.88); }
+      32% { transform: translate(-7px, 2px) rotate(-4deg); }
+      46% { transform: translate(7px, -2px) rotate(4deg); }
+      60% { transform: translate(-5px, 1px) rotate(-2.5deg); }
+      74% { transform: translate(5px, -1px) rotate(2.5deg); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    @keyframes cryPound {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes eatMunch {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(1.5deg); }
+    }
+
+    .anim-idle { animation: breathe 2.8s ease-in-out infinite; }
+    .anim-walk { animation: walkHop 0.42s ease-in-out infinite; }
+    .anim-think { animation: thinkFloat 2.1s ease-in-out infinite; }
+    .anim-wait { animation: waitBounce 1.15s ease-in-out infinite; }
+    .anim-sleep { animation: sleepPulse 3.6s ease-in-out infinite; }
+    .anim-angry { animation: shakeAngry 0.24s ease-in-out 4; }
+    .anim-palm { animation: palmImpact 0.55s cubic-bezier(0.22, 1, 0.36, 1) 2; }
+    .anim-cry { animation: cryPound 0.28s ease-in-out infinite; }
+    .anim-eat { animation: eatMunch 0.55s ease-in-out infinite; }
+
+    #status-pill {
+      position: absolute;
+      right: 6px;
+      top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #f5efff;
+      background: linear-gradient(150deg, rgba(72, 48, 132, 0.74), rgba(44, 30, 88, 0.72));
+      border: 1px solid rgba(202, 178, 255, 0.52);
+      box-shadow: 0 3px 10px rgba(34, 18, 76, 0.32), inset 0 1px 0 rgba(244, 232, 255, 0.30);
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    #status-pill.show { opacity: 1; transform: scale(1); }
+    #status-pill.wait {
+      color: #fae6b8;
+      border-color: rgba(235, 198, 120, 0.72);
+      box-shadow: 0 3px 12px rgba(235, 198, 120, 0.22);
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 15px;
+      z-index: 30;
+      animation: particleUp 0.8s ease-out forwards;
+    }
+    @keyframes particleUp {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.7); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25); }
+    }
+
+    /* Translucent lavender crystal todo strip */
+    #todo-strip {
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      max-width: calc(100% - 14px);
+      margin-bottom: 6px;
+      pointer-events: auto;
+    }
+    #todo-strip.has-items { display: flex; }
+    .todo-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(150deg, rgba(64, 44, 118, 0.68), rgba(38, 26, 78, 0.66));
+      border: 1px solid rgba(202, 178, 255, 0.48);
+      color: #f4eeff;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(34, 18, 76, 0.25);
+      transition: all 0.15s ease;
+    }
+    .todo-chip:hover {
+      background: linear-gradient(150deg, rgba(96, 66, 166, 0.82), rgba(58, 38, 112, 0.80));
+      text-decoration: line-through;
+    }
+    .todo-chip.due {
+      border-color: rgba(242, 206, 134, 0.85);
+      color: #fde9be;
+    }
+    .todo-time { font-size: 10px; opacity: 0.8; white-space: nowrap; }
+
+    /* Quick input popup (Todo / Dispatch to Antigravity) */
+    #quick-box {
+      display: none;
+      width: calc(100% - 14px);
+      margin-bottom: 6px;
+      padding: 7px 9px;
+      border-radius: 13px;
+      background: linear-gradient(150deg, rgba(58, 40, 110, 0.86), rgba(34, 24, 72, 0.88));
+      border: 1px solid rgba(202, 178, 255, 0.62);
+      box-shadow: 0 8px 22px rgba(24, 12, 58, 0.45), inset 0 1px 0 rgba(244, 232, 255, 0.30);
+      pointer-events: auto;
+    }
+    #quick-box.open { display: block; }
+    .qb-tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .qb-tab-group { display: flex; gap: 4px; }
+    .qb-tab {
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: rgba(240, 232, 255, 0.72);
+      border: 1px solid transparent;
+    }
+    .qb-tab.active {
+      color: #fff;
+      background: rgba(168, 138, 255, 0.34);
+      border-color: rgba(208, 188, 255, 0.52);
+    }
+    .qb-close { cursor: pointer; opacity: 0.75; color: #f4eeff; padding: 0 4px; }
+    .qb-close:hover { opacity: 1; }
+    .qb-row { display: flex; gap: 5px; }
+    #qb-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(14, 10, 32, 0.55);
+      border: 1px solid rgba(202, 178, 255, 0.42);
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: #f8f5ff;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+    #qb-input::placeholder { color: rgba(224, 212, 255, 0.55); }
+    #qb-send {
+      border: 1px solid rgba(212, 190, 255, 0.58);
+      background: rgba(154, 118, 246, 0.48);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    #qb-send:hover { background: rgba(176, 140, 255, 0.68); }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+  <div id="stage">
+    <div id="todo-strip"></div>
+    <div id="quick-box">
+      <div class="qb-tabs">
+        <div class="qb-tab-group">
+          <span class="qb-tab active" data-mode="todo">📌 记待办</span>
+          <span class="qb-tab" data-mode="chat">⚡ 派活给AG</span>
+        </div>
+        <span class="qb-close" id="qb-close">✕</span>
+      </div>
+      <div class="qb-row">
+        <input id="qb-input" type="text" placeholder="如: 30m 交报告 或 直接写待办…" />
+        <button id="qb-send">确定</button>
+      </div>
+    </div>
+    <div id="bubble"></div>
+    <div id="pet-root">
+      <div id="status-pill"></div>
+      <div id="pet-visual" class="anim-idle">
+        <video id="pet-video" autoplay loop muted playsinline></video>
+        <img id="pet-img" alt="Gemini Neko" />
+      </div>
+    </div>
+  </div>
+  <script src="./renderer.js"></script>
+</body>
+</html>

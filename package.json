@@ -1,0 +1,16 @@
+{
+  "name": "antigravity-pet",
+  "version": "1.0.0",
+  "description": "Transparent always-on-top Gemini Neko desktop pet with Antigravity state bridge",
+  "main": "runtime/main.js",
+  "scripts": {
+    "start": "electron runtime/main.js",
+    "sidecar": "node sidecars/pet-bridge/server.cjs",
+    "process-sprites": "python scripts/process_sprites.py",
+    "install-plugin": "powershell -ExecutionPolicy Bypass -File scripts/install_plugin.ps1"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^41.0.0"
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Local runtime & personal state
+pet_debug.log
+pet_out.log
+pet_err.log
+runtime_bridge.json
+assets/todos.json
+
+# Large source files (keep final assets/sprites & assets/webm in repo)
+raw_sprites/
+raw_videos/
+*.tmp
+*_check.png
+
+# Python & OS
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
